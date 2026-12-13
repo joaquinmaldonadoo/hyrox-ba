@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HYROX BA</title>
+<meta name="apple-mobile-web-app-title" content="HYROX BA">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0a0a0a;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif;text-align:center;padding:24px}
+img{width:120px;height:120px}
+a{display:inline-block;padding:14px 28px;background:#fff;color:#0a0a0a;font-weight:800;text-decoration:none}
+p{color:#9a9a9a;margin:0}
+</style>
+</head>
+<body>
+<img src="icon.png" alt="">
+<a id="go" href="https://claude.ai/artifact/UfETPxfS2AJZRu3cxJsyh4">Abrir mi plan</a>
+<p>Abriendo tu app de entrenamiento…</p>
+<script>
+// Si se abre desde la pantalla de inicio, va directo a la app.
+// Si se abre en Safari para agregarla, espera para que se pueda tocar "Compartir".
+var standalone = window.navigator.standalone === true;
+var fromHome = /[?&]home\b/.test(location.search);
+if (standalone || fromHome) location.replace(document.getElementById('go').href);
+</script>
+</body>
+</html>
