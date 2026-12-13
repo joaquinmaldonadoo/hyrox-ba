@@ -1,0 +1,10 @@
+{
+  "name": "HYROX BA 2027",
+  "short_name": "HYROX BA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [{ "src": "app-icon.png", "sizes": "360x360", "type": "image/png", "purpose": "any" }]
+}

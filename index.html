@@ -2,28 +2,287 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HYROX BA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HYROX BA 2027</title>
+<meta name="description" content="App de entrenamiento para preparar HYROX Buenos Aires 2027. Muestra el plan de 14 semanas día por día, permite marcar sesiones como hechas y registrar tiempos, kilómetros, esfuerzo y parciales. Estética en blanco y negro, tipo app deportiva, con cuenta regresiva a la carrera.">
+<link rel="apple-touch-icon" href="app-icon.png">
+<link rel="icon" type="image/png" href="app-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-title" content="HYROX BA">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0a0a0a;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif;text-align:center;padding:24px}
-img{width:120px;height:120px}
-a{display:inline-block;padding:14px 28px;background:#fff;color:#0a0a0a;font-weight:800;text-decoration:none}
-p{color:#9a9a9a;margin:0}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e2e2e2,#262626);--soft:light-dark(#f3f3f3,#161616);--inv:light-dark(#0a0a0a,#f4f4f4);--invink:light-dark(#fff,#0a0a0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<img src="icon.png" alt="">
-<a id="go" href="https://claude.ai/artifact/UfETPxfS2AJZRu3cxJsyh4">Abrir mi plan</a>
-<p>Abriendo tu app de entrenamiento…</p>
+<style>
+#auth{position:fixed;inset:0;z-index:50;background:#0a0a0a;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;text-align:center}
+#auth h2{font-weight:900;font-size:40px;letter-spacing:-.03em;margin:0 0 6px;text-transform:uppercase}
+#auth p{color:#9a9a9a;margin:0 0 20px;font-size:15px}
+#auth input{width:min(320px,100%);font-size:16px;background:#0a0a0a;color:#fff;border:2px solid #fff;padding:12px;margin:0 0 10px}
+#auth button{width:min(320px,100%);min-height:48px;background:#fff;color:#0a0a0a;border:0;font-weight:800;cursor:pointer}
+#auth .err{color:#ff6b6b;min-height:20px;font-size:14px;margin-top:10px}
+body.authed #auth{display:none}
+</style>
+<div id="auth"><h2>HYROX BA</h2><p>Iniciá sesión para ver tu plan</p><form id="authf"><input id="em" type="email" autocomplete="username" placeholder="Email" aria-label="Email"><br><input id="pw" type="password" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña"><br><button type="submit" id="authb">Entrar</button></form><div class="err" id="aerr"></div></div>
+<style>
+header{background:#0a0a0a;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px}
+header .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:#9a9a9a;font-weight:600}
+header h1{font-weight:900;font-size:40px;line-height:1;letter-spacing:-.03em;margin:14px 0 4px;text-transform:uppercase}
+header h1 span{font-weight:300}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stat{border-top:1px solid #3a3a3a;padding-top:8px}
+.stat b{display:block;font-size:26px;font-weight:900;line-height:1.1;letter-spacing:-.02em}
+.stat small{font-size:13px;color:#9a9a9a}
+.bar{height:6px;background:#2a2a2a;margin-top:14px}.bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+</style>
+<header>
+  <div class="top"><span>Joaquín · Open Men 16-24</span><span id="sync">Cargando…</span></div>
+  <h1>HYROX <span>BA</span></h1>
+  <div style="font-size:14px;color:#cfcfcf">Sábado 20/03/2027 · La Rural · Objetivo 1:00 – 1:15</div>
+  <div class="stats">
+    <div class="stat"><b id="sDays">–</b><small>días a la carrera</small></div>
+    <div class="stat"><b id="sDone">–</b><small>sesiones hechas</small></div>
+    <div class="stat"><b id="sKm">–</b><small>km registrados</small></div>
+  </div>
+  <div class="bar"><i id="pBar"></i></div>
+</header>
+
+<style>
+nav.tabs{display:flex;gap:6px;padding:12px 18px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+nav.tabs button{flex:1;min-height:44px;border:1.5px solid var(--ink);background:transparent;font-weight:800;font-size:14px;cursor:pointer}
+nav.tabs button[aria-pressed=true]{background:var(--inv);color:var(--invink)}
+.weeks{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 18px;position:sticky;top:56px;background:var(--bg);z-index:4;border-bottom:1px solid var(--line)}
+.weeks button{flex:none;scroll-snap-align:start;width:56px;min-height:56px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:900;font-size:18px;line-height:1.1;padding:4px}
+.weeks button small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.weeks button.cur{border-color:var(--ink)}
+.weeks button[aria-pressed=true]{background:var(--inv);color:var(--invink);border-color:var(--inv)}
+.weeks button[aria-pressed=true] small{color:inherit;opacity:.7}
+.weeks button.full{box-shadow:inset 0 -4px 0 var(--ink)}
+.weeks button[aria-pressed=true].full{box-shadow:inset 0 -4px 0 var(--invink)}
+</style>
+<nav class="tabs"><button id="tPlan" aria-pressed="true">Plan</button><button id="tLog" aria-pressed="false">Historial</button></nav>
+<div class="weeks" id="weeks"></div>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:16px 18px 60px}
+.wkhead{display:flex;gap:14px;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.wkhead .num{font-size:64px;font-weight:900;line-height:.85;letter-spacing:-.05em}
+.wkhead .phase{display:inline-block;background:var(--inv);color:var(--invink);font-weight:800;font-size:13px;padding:2px 8px}
+.wkhead .dates{font-weight:900;font-size:20px;margin-top:4px}
+.wkhead .place{font-size:13px;color:var(--mute);font-weight:600}
+.focus{font-weight:600;font-size:17px;margin:12px 0 4px}
+.goals{margin:0 0 14px;padding-left:18px;color:var(--mute);font-size:15px}
+.day{border:1.5px solid var(--line);margin-top:10px}
+.day.today{border-color:var(--ink);border-width:2.5px}
+.day.done .dhead{opacity:.55}
+.dhead{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer;width:100%;background:transparent;border:0;text-align:left;min-height:64px}
+.dhead .dn{width:46px;flex:none;text-align:center}
+.dhead .dn b{display:block;font-weight:900;font-size:17px;line-height:1}
+.dhead .dn small{font-size:12px;color:var(--mute)}
+.dhead .tt{flex:1}
+.dhead .tt b{display:block;font-weight:800;font-size:16px;line-height:1.2}
+.kind{display:inline-block;font-size:11px;font-weight:800;border:1px solid var(--ink);padding:0 6px;margin-bottom:3px}
+.k-hyrox .kind,.k-sim .kind,.k-race .kind{background:var(--inv);color:var(--invink);border-color:var(--inv)}
+.k-rest .kind,.k-travel .kind{border-style:dashed;color:var(--mute);border-color:var(--mute)}
+.chk{width:30px;height:30px;flex:none;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900}
+.done .chk{background:var(--inv);color:var(--invink)}
+.dbody{padding:0 12px 14px;display:none}
+.day.open .dbody{display:block}
+.det{font-size:15px;line-height:1.5;margin:0 0 12px;background:var(--soft);padding:10px 12px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label{font-size:13px;font-weight:600;color:var(--mute);display:block}
+input,textarea,select{width:100%;font-size:16px;padding:10px;border:1.5px solid var(--line);background:var(--bg);margin-top:3px;border-radius:0}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+textarea{min-height:76px;resize:vertical}
+.full{grid-column:1/-1}
+.donebtn{margin-top:10px;width:100%;min-height:48px;font-weight:800;border:0;background:var(--inv);color:var(--invink);cursor:pointer;font-size:15px}
+.done .donebtn{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.saved{font-size:12px;color:var(--mute);margin-top:6px;min-height:16px}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+.log table{width:100%;border-collapse:collapse;font-size:14px}
+.log th{text-align:left;background:var(--inv);color:var(--invink);font-size:12px;padding:8px}
+.log td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+</style>
+<main id="main"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script id="plan" type="application/json">[{"n": 1, "phase": "Base", "place": "Córdoba → Buenos Aires → NYC", "km": "≈ 16 km", "focus": "Semana de viaje: lunes a Buenos Aires, martes vuelo, miércoles 16 llegada a NYC.", "goals": ["Los primeros días son de viaje: moverse suave y descansar bien.", "Primer contacto con sled push el viernes: técnica antes que peso.", "Fondo del sábado en Z2 de verdad, aunque se sienta lento."], "days": [{"k": "travel", "t": "Viaje a Buenos Aires", "d": "Se saltean las pesas de pecho esta semana. Si tenés tiempo, 30-40 min de trote suave en Z2 (Palermo o Costanera).", "date": "2026-12-14"}, {"k": "travel", "t": "Buenos Aires · vuelo", "d": "Antes del vuelo, opcional: 30 min de trote suave o descanso. La sesión HYROX se saltea esta semana.", "date": "2026-12-15"}, {"k": "travel", "t": "Llegada a NYC", "d": "Día de llegada. Caminar para acomodarte al horario. Sin sesión.", "date": "2026-12-16"}, {"k": "run", "t": "Intervalos 6 x 800 m", "d": "6 x 800 m a 4:10-4:15/km, 90 s de pausa trotando suave. Después: wall balls 5 x 15 (6 kg), 30 s de pausa.", "date": "2026-12-17"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, series completas. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~130 kg). Primera vez con trineo: buscá el peso que puedas mover 12,5 m sin frenar. Brazos extendidos, cuerpo a 45°, pasos cortos y rápidos.", "date": "2026-12-18"}, {"k": "run", "t": "Fondo 8 km", "d": "8 km en Z2: 5:30-6:00/km, menos de 160 lpm. Tenés que poder hablar.", "date": "2026-12-19"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2026-12-20"}]}, {"n": 2, "phase": "Base", "place": "NYC", "km": "≈ 30 km", "focus": "Subir el volumen del martes y sumar el sled pull.", "goals": ["5 rondas el martes sin bajar el ritmo.", "Primer sled pull: tirón con brazos y piernas, caminando hacia atrás.", "Navidad: mover piernas si el gimnasio cierra el 25."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 4 x 250 m fuerte, 1 min de pausa + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2026-12-21"}, {"k": "hyrox", "t": "HYROX · 5 rondas", "d": "1 km en tempo + media estación. R1 SkiErg 500 m · R2 sled push 25 m · R3 remo 500 m · R4 50 wall balls · R5 sled pull 25 m. 2 min de pausa.", "date": "2026-12-22"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~103 kg). Después: rodaje suave de 6 km en Z2 (5:45-6:15/km).", "date": "2026-12-23"}, {"k": "run", "t": "Intervalos 7 x 800 m", "d": "7 x 800 m a 4:10-4:15/km, 90 s de pausa trotando. Wall balls 5 x 15, 30 s de pausa. Es Nochebuena: mejor temprano.", "date": "2026-12-24"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, series completas. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~140 kg). Si el gimnasio cierra por Navidad, hacé piernas el sábado después del fondo o el domingo.", "date": "2026-12-25"}, {"k": "run", "t": "Fondo 9 km", "d": "9 km en Z2, 5:30-6:00/km.", "date": "2026-12-26"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2026-12-27"}]}, {"n": 3, "phase": "Base", "place": "NYC", "km": "≈ 34 km", "focus": "Última semana de base: la más cargada antes de la descarga.", "goals": ["6 rondas el martes.", "Primer intervalo largo: 4 x 1,2 km.", "Fondo de 10 km, el más largo hasta ahora."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 4 x 250 m fuerte, 1 min de pausa + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2026-12-28"}, {"k": "hyrox", "t": "HYROX · 6 rondas", "d": "1 km en tempo + media estación. R1 SkiErg 500 m · R2 sled push 25 m · R3 sled pull 25 m · R4 remo 500 m · R5 burpee broad jump 40 m · R6 50 wall balls. 2 min de pausa.", "date": "2026-12-29"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~100 kg). Después: rodaje suave de 6 km en Z2 (5:45-6:15/km).", "date": "2026-12-30"}, {"k": "run", "t": "Intervalos 4 x 1,2 km", "d": "4 x 1,2 km a 4:15/km, 2 min de pausa. Wall balls 5 x 15. Es 31/12: entrená temprano.", "date": "2026-12-31"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, series completas. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~150 kg). 1/1: si el gimnasio cierra, mové piernas al sábado o al domingo.", "date": "2027-01-01"}, {"k": "run", "t": "Fondo 10 km", "d": "10 km en Z2, 5:30-6:00/km.", "date": "2027-01-02"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-01-03"}]}, {"n": 4, "phase": "Descarga", "place": "NYC", "km": "≈ 21 km", "focus": "Descarga: 30% menos volumen. Test de wall balls.", "goals": ["Bajar volumen aunque te sientas bien.", "Test: 100 wall balls por tiempo. Anotá el tiempo y cómo partiste las series.", "Dormir 8 horas."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, 2 series por ejercicio, sin llegar al fallo. Al final: SkiErg 2 x 250 m suave + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-01-04"}, {"k": "hyrox", "t": "HYROX · 3 rondas", "d": "1 km en tempo + media estación: SkiErg 500 m · burpee broad jump 40 m · 30 wall balls. 2 min de pausa. Suave.", "date": "2027-01-05"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, 2 series por ejercicio, sin llegar al fallo. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~85 kg). Después: rodaje suave de 4 km en Z2 (5:45-6:15/km).", "date": "2027-01-06"}, {"k": "run", "t": "4 x 800 m + test", "d": "4 x 800 m a 4:15/km, 90 s de pausa. Después, TEST: 100 wall balls (6 kg) por tiempo. Referencia previa: 6:50 con 9 kg.", "date": "2027-01-07"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, 2 series por ejercicio, sin llegar al fallo. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~130 kg).", "date": "2027-01-08"}, {"k": "run", "t": "Fondo 7 km", "d": "7 km en Z2.", "date": "2027-01-09"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-01-10"}]}, {"n": 5, "phase": "Construcción", "place": "NYC", "km": "≈ 32 km", "focus": "Estaciones completas a ritmo de carrera.", "goals": ["Primera vez con estaciones a distancia completa.", "Ritmo HYROX: 4:40-4:50/km.", "El domingo 17 viajás a Miami: es día de descanso."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 2 x 500 m a ritmo de carrera, 2 min de pausa + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-01-11"}, {"k": "hyrox", "t": "HYROX · 4 rondas completas", "d": "1 km a ritmo HYROX (4:40-4:50) + estación completa. R1 SkiErg 1.000 m · R2 sled push 50 m (135 kg) · R3 sled pull 50 m (90 kg) · R4 burpee broad jump 80 m. 90 s de pausa.", "date": "2027-01-12"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~90 kg). Después: rodaje suave de 5 km en Z2 (5:45-6:15/km).", "date": "2027-01-13"}, {"k": "run", "t": "Intervalos 5 x 1 km", "d": "5 x 1 km a 4:15/km, 90 s de pausa. Wall balls 5 x 20, 30 s de pausa.", "date": "2027-01-14"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, series completas. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~152 kg).", "date": "2027-01-15"}, {"k": "run", "t": "Fondo 12 km", "d": "12 km en Z2 en NYC.", "date": "2027-01-16"}, {"k": "travel", "t": "Viaje a Miami", "d": "Descanso. Viaje a Miami.", "date": "2027-01-17"}]}, {"n": 6, "phase": "Construcción", "place": "Miami → NYC", "km": "≈ 20 km", "focus": "Miami hasta el jueves 21: solo correr. Medio simulacro el sábado.", "goals": ["En Miami, correr temprano por el calor.", "Medio simulacro el sábado: registrar todos los parciales.", "Si el hotel tiene gimnasio, pesas libres el lunes y el miércoles."], "days": [{"k": "run", "t": "Miami · pesas opcionales", "d": "Si hay gimnasio en el hotel: rutina del lunes con lo que haya. Si no: 30-40 min de caminata.", "date": "2027-01-18"}, {"k": "run", "t": "Tempo 5 km", "d": "2 km suaves + 5 km en tempo (4:45-4:55/km) + 1 km suave. Temprano, por el calor.", "date": "2027-01-19"}, {"k": "run", "t": "Miami · rodaje suave", "d": "6 km en Z2 o descanso si venís cansado. Pesas opcionales si hay gimnasio.", "date": "2027-01-20"}, {"k": "travel", "t": "Viaje a NYC", "d": "Día de viaje. Sin sesión.", "date": "2027-01-21"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, series completas. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~155 kg).", "date": "2027-01-22"}, {"k": "sim", "t": "Medio simulacro", "d": "2 km de entrada en calor + 4 x (1 km a ritmo HYROX + estación) SIN pausa: SkiErg 1.000 m · sled push 50 m (140 kg) · sled pull 50 m (95 kg) · burpee broad jump 80 m. Registrá cada parcial.", "date": "2027-01-23"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-01-24"}]}, {"n": 7, "phase": "Viaje", "place": "NYC → Córdoba", "km": "≈ 20 km", "focus": "Semana liviana: vuelta a Córdoba el viernes 29.", "goals": ["Nada al máximo: RPE 7.", "Conseguir en Córdoba dónde hacer trineo.", "Fondo corto el sábado para soltar el viaje."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas, sin fallo (RPE 7). Al final: SkiErg 2 x 500 m a ritmo de carrera, 2 min de pausa + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-01-25"}, {"k": "hyrox", "t": "HYROX · 3 rondas moderadas", "d": "1 km en tempo + estación: remo 1.000 m · farmer 200 m (2 x 24 kg) · sandbag lunges 100 m (20 kg). 2 min de pausa. RPE 7.", "date": "2027-01-26"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas, sin fallo. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~103 kg). Después: rodaje suave de 5 km en Z2 (5:45-6:15/km).", "date": "2027-01-27"}, {"k": "run", "t": "Intervalos 4 x 1 km", "d": "4 x 1 km a 4:15/km, 2 min de pausa. Wall balls 3 x 20.", "date": "2027-01-28"}, {"k": "travel", "t": "Viaje a Córdoba", "d": "Día de viaje. Piernas se saltean esta semana.", "date": "2027-01-29"}, {"k": "run", "t": "Fondo 8 km", "d": "8 km en Z2, ya en Córdoba.", "date": "2027-01-30"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-01-31"}]}, {"n": 8, "phase": "Construcción", "place": "Córdoba", "km": "≈ 34 km", "focus": "Retomar en Córdoba. Trineos al peso de carrera.", "goals": ["Sled push y pull al peso de carrera por primera vez.", "Tempo de 5 km sostenido.", "Fondo de 13 km."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 2 x 500 m a ritmo de carrera, 2 min de pausa + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-02-01"}, {"k": "hyrox", "t": "HYROX · 5 rondas completas", "d": "1 km a ritmo HYROX + estación completa. R1 remo 1.000 m · R2 farmer 200 m · R3 sandbag lunges 100 m · R4 100 wall balls · R5 burpee broad jump 80 m. 90 s de pausa.", "date": "2027-02-02"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~110 kg). Después: rodaje suave de 6 km en Z2 (5:45-6:15/km). Sin trineo: tirón de soga arrastrando discos, 4 x 15 m.", "date": "2027-02-03"}, {"k": "run", "t": "Tempo 5 km", "d": "2 km suaves + 5 km a 4:45-4:55/km + 1 km suave. Wall balls 5 x 20, 30 s de pausa.", "date": "2027-02-04"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, series completas. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~160 kg). Sin trineo: empuje en cinta apagada, 4 x 30 s.", "date": "2027-02-05"}, {"k": "run", "t": "Fondo 13 km", "d": "13 km en Z2.", "date": "2027-02-06"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-02-07"}]}, {"n": 9, "phase": "Descarga", "place": "Córdoba", "km": "≈ 22 km", "focus": "Segunda descarga. Repetir el test de wall balls.", "goals": ["30% menos volumen.", "Test de 100 wall balls: comparalo con la semana 4.", "Llegar fresco a la fase específica."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, 2 series por ejercicio, sin llegar al fallo. Al final: SkiErg 2 x 250 m suave + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-02-08"}, {"k": "hyrox", "t": "HYROX · 3 rondas", "d": "1 km a ritmo HYROX + media estación: remo 500 m · burpee broad jump 40 m · sandbag lunges 50 m. 2 min de pausa.", "date": "2027-02-09"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, 2 series por ejercicio, sin llegar al fallo. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~95 kg). Después: rodaje suave de 4 km en Z2 (5:45-6:15/km).", "date": "2027-02-10"}, {"k": "run", "t": "4 x 1 km + test", "d": "4 x 1 km a 4:15/km, 2 min de pausa. Después, TEST: 100 wall balls por tiempo.", "date": "2027-02-11"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, 2 series por ejercicio, sin llegar al fallo. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~140 kg).", "date": "2027-02-12"}, {"k": "run", "t": "Fondo 8 km", "d": "8 km en Z2.", "date": "2027-02-13"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-02-14"}]}, {"n": 10, "phase": "Específica", "place": "Córdoba", "km": "≈ 27 km", "focus": "Primer simulacro completo el sábado, al 80-85%.", "goals": ["Simulacro: practicar la salida de cada estación a 175-180 lpm.", "Registrar los 16 parciales.", "Piernas reducidas desde esta semana."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 1.000 m a ritmo de carrera (objetivo 4:05-4:20) + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-02-15"}, {"k": "hyrox", "t": "HYROX · 4 rondas sin pausa", "d": "1 km a ritmo HYROX + estación, sin pausa: sled push 50 m (152 kg) · sled pull 50 m (103 kg) · burpee broad jump 80 m · 100 wall balls.", "date": "2027-02-16"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~103 kg). Después: rodaje suave de 5 km en Z2 (5:45-6:15/km).", "date": "2027-02-17"}, {"k": "run", "t": "Rodaje suave", "d": "6-8 km en Z2. Semana de simulacro: no hay intervalos. Wall balls 3 x 20, técnica.", "date": "2027-02-18"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, hack y Smith a 3 series, sillón sin drop set. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~152 kg).", "date": "2027-02-19"}, {"k": "sim", "t": "SIMULACRO COMPLETO 80-85%", "d": "8 km + 8 estaciones con pesos de Open: SkiErg · sled push · sled pull · burpee broad jump · remo · farmer · lunges · wall balls. Ritmo de carrera ~4:55/km. Registrá todo.", "date": "2027-02-20"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-02-21"}]}, {"n": 11, "phase": "Específica", "place": "Córdoba", "km": "≈ 30 km", "focus": "Martes y jueves a ritmo de carrera.", "goals": ["Corregir lo que salió flojo en el simulacro.", "3 x 2 km a ritmo HYROX.", "Sled push por encima del peso de carrera."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 1.000 m a ritmo de carrera (objetivo 4:05-4:20) + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-02-22"}, {"k": "hyrox", "t": "HYROX · 4 rondas sin pausa", "d": "1 km a ritmo HYROX + estación, sin pausa: SkiErg 1.000 m · burpee broad jump 80 m · farmer 200 m · sandbag lunges 100 m.", "date": "2027-02-23"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~115 kg). Después: rodaje suave de 6 km en Z2 (5:45-6:15/km).", "date": "2027-02-24"}, {"k": "run", "t": "3 x 2 km ritmo HYROX", "d": "3 x 2 km a 4:40-4:50/km, 2 min de pausa. Wall balls 4 x 25, 20 s de pausa.", "date": "2027-02-25"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, hack y Smith a 3 series, sillón sin drop set. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~170 kg).", "date": "2027-02-26"}, {"k": "run", "t": "Fondo 14 km", "d": "14 km en Z2, el más largo del plan.", "date": "2027-02-27"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-02-28"}]}, {"n": 12, "phase": "Específica", "place": "Córdoba", "km": "≈ 20 km", "focus": "Último simulacro completo, al 90%.", "goals": ["Simulacro al 90%: tu referencia real sin vaciarte antes del afinamiento.", "Martes moderado para llegar bien al sábado.", "Probar lo que vas a comer el día de la carrera."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, series completas. Al final: SkiErg 1.000 m a ritmo de carrera (objetivo 4:05-4:20) + 15 min caminata en inclinación (Z2, menos de 155 lpm).", "date": "2027-03-01"}, {"k": "hyrox", "t": "HYROX · 3 rondas moderadas", "d": "1 km a ritmo HYROX + estación, sin pausa: sled push 50 m · sled pull 50 m · 50 wall balls. Controlado.", "date": "2027-03-02"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, series completas. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~103 kg). Después: rodaje suave de 5 km en Z2 (5:45-6:15/km). Esta semana, solo 2 x 12,5 m de trineo.", "date": "2027-03-03"}, {"k": "run", "t": "Rodaje suave", "d": "6 km en Z2. Sin wall balls.", "date": "2027-03-04"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, hack y Smith a 3 series, sillón sin drop set. Las estocadas caminando se reemplazan por sandbag lunges 2 x 50 m (20 kg) + 2 series de estocadas. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~152 kg). Solo 2 pasadas de trineo.", "date": "2027-03-05"}, {"k": "sim", "t": "SIMULACRO AL 90%", "d": "8 km + 8 estaciones al 90%: carreras a ~4:50/km, estaciones firmes sin vaciarte. Mismo desayuno y misma hora que el 20/3. Registrá todo: es tu tiempo de referencia.", "date": "2027-03-06"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-03-07"}]}, {"n": 13, "phase": "Afinamiento", "place": "Córdoba", "km": "≈ 21 km", "focus": "30% menos volumen, se mantiene la intensidad.", "goals": ["Llegar fresco: menos series, mismo ritmo.", "Sin caminata extra desde esta semana.", "Confirmar horarios y la guía del atleta."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, 3 series por ejercicio, sin fallo. Al final: SkiErg 1.000 m a ritmo de carrera (objetivo 4:05-4:20).", "date": "2027-03-08"}, {"k": "hyrox", "t": "HYROX · 3 rondas", "d": "1 km a ritmo HYROX + media estación: SkiErg 500 m · sled push 25 m · 50 wall balls. 2 min de pausa.", "date": "2027-03-09"}, {"k": "lift", "t": "Espalda · bíceps + rodaje", "d": "Rutina del miércoles, 3 series, sin fallo. Al final: sled pull 4 x 12,5 m a RPE 8 (ref. ~103 kg). Después: rodaje suave de 4 km en Z2 (5:45-6:15/km). Solo 2 x 12,5 m.", "date": "2027-03-10"}, {"k": "run", "t": "4 x 1 km ritmo HYROX", "d": "4 x 1 km a 4:40-4:50/km, 90 s de pausa. Wall balls 2 x 25.", "date": "2027-03-11"}, {"k": "lift", "t": "Piernas", "d": "Rutina del viernes, 2 series por ejercicio. Al final: sled push 4 x 12,5 m a RPE 8 (ref. ~152 kg). Solo 2 pasadas.", "date": "2027-03-12"}, {"k": "run", "t": "Fondo 8 km", "d": "8 km en Z2.", "date": "2027-03-13"}, {"k": "rest", "t": "Descanso", "d": "Descanso completo. Dormir bien es parte del plan.", "date": "2027-03-14"}]}, {"n": 14, "phase": "Carrera", "place": "Córdoba → Buenos Aires", "km": "≈ 15 km + carrera", "focus": "Semana de carrera: 50% menos volumen. Sábado 20, HYROX.", "goals": ["Nada nuevo: ni comida, ni zapatillas, ni ejercicios.", "Viernes descanso total.", "En carrera: primeros 2 km a tu ritmo, no al de los demás."], "days": [{"k": "lift", "t": "Pecho · tríceps · hombro", "d": "Rutina del lunes, 2 series por ejercicio, liviano. Al final: SkiErg 2 x 250 m suave.", "date": "2027-03-15"}, {"k": "hyrox", "t": "HYROX · 2 rondas", "d": "1 km a ritmo HYROX + sled push 25 m + 25 wall balls. 2 min de pausa. Corto y rápido, sin fatiga.", "date": "2027-03-16"}, {"k": "lift", "t": "Espalda · bíceps (liviano)", "d": "2 series por ejercicio, liviano. Sin trineo.", "date": "2027-03-17"}, {"k": "run", "t": "Rodaje de activación", "d": "20 min suaves + 4 aceleraciones de 20 s. Nada más.", "date": "2027-03-18"}, {"k": "rest", "t": "Descanso total", "d": "Viaje a Buenos Aires si corresponde. Hidratación, cena normal y a dormir temprano.", "date": "2027-03-19"}, {"k": "race", "t": "HYROX BUENOS AIRES", "d": "La Rural. Objetivo 1h 00min - 1h 15min. Desayuno 3 h antes. Primeros 2 km a 4:45-4:50. Salí de cada estación tranquilo 200 m y después apretá.", "date": "2027-03-20"}, {"k": "rest", "t": "Descanso", "d": "Disfrutá. Te lo ganaste.", "date": "2027-03-21"}]}]</script>
 <script>
-// Si se abre desde la pantalla de inicio, va directo a la app.
-// Si se abre en Safari para agregarla, espera para que se pueda tocar "Compartir".
-var standalone = window.navigator.standalone === true;
-var fromHome = /[?&]home\b/.test(location.search);
-if (standalone || fromHome) location.replace(document.getElementById('go').href);
+{
+const PLAN = JSON.parse(document.getElementById('plan').textContent);
+const DN = ['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
+const KIND = {lift:'PESAS',hyrox:'HYROX',run:'CARRERA',rest:'DESCANSO',travel:'VIAJE',sim:'SIMULACRO',race:'CARRERA'};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const todayStr = (() => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); })();
+const fmt = s => { const [y,m,d] = s.split('-'); return d+'/'+m; };
+const log = {};
+let db = null, view = 'plan', open = null;
+const timers = {};
+
+let cur = 0;
+PLAN.forEach((w,i) => { if (w.days[0].date <= todayStr) cur = i; });
+let sel = cur;
+
+try { Object.assign(log, JSON.parse(localStorage.getItem('hyroxlog') || '{}')); } catch(e) {}
+
+const key = (w,d) => w+'-'+d;
+const countable = d => !['rest','travel'].includes(d.k);
+const totalSessions = PLAN.reduce((a,w) => a + w.days.filter(countable).length, 0);
+
+function stats(){
+  const race = new Date(2027,2,20); const t = new Date(); t.setHours(0,0,0,0);
+  document.getElementById('sDays').textContent = Math.max(0, Math.round((race - t)/864e5));
+  let done = 0, km = 0;
+  PLAN.forEach((w,wi) => w.days.forEach((d,di) => { const e = log[key(wi,di)]; if (!e) return; if (e.done && countable(d)) done++; const k = parseFloat(String(e.km||'').replace(',','.')); if (!isNaN(k)) km += k; }));
+  document.getElementById('sDone').textContent = done + '/' + totalSessions;
+  document.getElementById('sKm').textContent = Math.round(km*10)/10;
+  document.getElementById('pBar').style.width = (done/totalSessions*100) + '%';
+}
+
+function weekFull(wi){ return PLAN[wi].days.every((d,di) => !countable(d) || (log[key(wi,di)]||{}).done); }
+
+function renderWeeks(){
+  document.getElementById('weeks').innerHTML = PLAN.map((w,i) => `<button aria-pressed="${i===sel}" class="${i===cur?'cur':''} ${weekFull(i)?'full':''}" data-w="${i}">${pad(w.n)}<small>${fmt(w.days[0].date)}</small></button>`).join('');
+}
+
+function dayHTML(w,wi,d,di){
+  const k = key(wi,di), e = log[k] || {};
+  const rest = d.k==='rest';
+  return `<div class="day k-${d.k} ${e.done?'done':''} ${d.date===todayStr?'today':''} ${open===k?'open':''}" data-k="${k}">
+  <button class="dhead" data-open="${k}" aria-expanded="${open===k}">
+    <span class="dn"><b>${DN[di]}</b><small>${fmt(d.date)}</small></span>
+    <span class="tt"><span class="kind">${KIND[d.k]}</span><b>${esc(d.t)}</b></span>
+    ${countable(d)?`<span class="chk" aria-hidden="true">${e.done?'✓':''}</span>`:''}
+  </button>
+  <div class="dbody">
+    <p class="det">${esc(d.d)}</p>
+    ${rest?'':`<div class="fields">
+      <div><label for="t${k}">Tiempo</label><input id="t${k}" data-f="time" data-k="${k}" placeholder="45:30" value="${esc(e.time)}"></div>
+      <div><label for="km${k}">Km corridos</label><input id="km${k}" data-f="km" data-k="${k}" inputmode="decimal" placeholder="0" value="${esc(e.km)}"></div>
+      <div><label for="r${k}">Esfuerzo</label><select id="r${k}" data-f="rpe" data-k="${k}"><option value="">–</option>${[5,6,7,8,9,10].map(n=>`<option ${String(e.rpe)===String(n)?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="full"><label for="p${k}">${['hyrox','sim','race'].includes(d.k)?'Parciales (un tramo por línea)':'Notas'}</label><textarea id="p${k}" data-f="notes" data-k="${k}" placeholder="${['hyrox','sim','race'].includes(d.k)?'Run 1: 4:42\nSkiErg: 4:15\n…':'Cómo te sentiste, cargas, pulso…'}">${esc(e.notes)}</textarea></div>
+    </div>
+    <button class="donebtn" data-done="${k}">${e.done?'Marcar como no hecha':'Marcar como hecha'}</button>
+    <div class="saved" id="sv${k}"></div>`}
+  </div></div>`;
+}
+
+function renderPlan(){
+  const w = PLAN[sel];
+  const last = w.days[6].date;
+  document.getElementById('main').innerHTML = `
+  <div class="wkhead"><div class="num">${pad(w.n)}</div><div><span class="phase">${esc(w.phase)}</span><div class="dates">${fmt(w.days[0].date)} – ${fmt(last)}</div><div class="place">${esc(w.place)} · ${esc(w.km)}</div></div></div>
+  <p class="focus">${esc(w.focus)}</p>
+  <ul class="goals">${w.goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>
+  ${w.days.map((d,di)=>dayHTML(w,sel,d,di)).join('')}
+  <p class="note">Siempre: 10 min de Z2 + movilidad antes de martes, jueves y sábado. Trineo: el peso que puedas mover 12,5 m sin frenar a RPE 8.</p>`;
+}
+
+function renderLog(){
+  const rows = [];
+  PLAN.forEach((w,wi) => w.days.forEach((d,di) => { const e = log[key(wi,di)]; if (e && (e.done || e.time || e.km || e.notes)) rows.push({w,d,e}); }));
+  rows.reverse();
+  const tools = `<div style="display:flex;gap:8px;margin-bottom:14px"><button class="donebtn" style="margin:0" id="copyB">Copiar resumen para Claude</button><button class="donebtn" style="margin:0;background:transparent;color:var(--ink);border:1.5px solid var(--ink)" id="outB">Cerrar sesión</button></div><div class="saved" id="copyMsg"></div>`;
+  document.getElementById('main').innerHTML = tools + (rows.length ? `<div class="log"><table class="stack"><thead><tr><th>Fecha</th><th>Sesión</th><th>Tiempo</th><th>Km</th><th>RPE</th><th>Notas</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${fmt(r.d.date)} · S${r.w.n}</td><td>${esc(r.d.t)}${r.e.done?' ✓':''}</td><td>${esc(r.e.time)}</td><td>${esc(r.e.km)}</td><td>${esc(r.e.rpe)}</td><td style="white-space:pre-wrap">${esc(r.e.notes)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">Todavía no registraste ninguna sesión.</p>`);
+}
+
+function render(){
+  stats(); renderWeeks();
+  document.getElementById('weeks').style.display = view==='plan' ? 'flex' : 'none';
+  view==='plan' ? renderPlan() : renderLog();
+}
+
+function persist(k){
+  try { localStorage.setItem('hyroxlog', JSON.stringify(log)); } catch(e) {}
+  const sv = document.getElementById('sv'+k);
+  if (!sb || !uid) { if (sv) sv.textContent = 'Guardado en este dispositivo'; return; }
+  clearTimeout(timers[k]);
+  if (sv) sv.textContent = 'Guardando…';
+  timers[k] = setTimeout(async () => {
+    const { error } = await sb.from('logs').upsert({ user_id: uid, id: k, data: log[k], updated_at: new Date().toISOString() });
+    const s2 = document.getElementById('sv'+k);
+    if (s2) s2.textContent = error ? 'No se pudo guardar en la nube; quedó en este dispositivo' : 'Guardado';
+  }, 700);
+}
+
+function exportText(){
+  const lines = ['Registro HYROX BA 2027'];
+  PLAN.forEach((w,wi) => w.days.forEach((d,di) => { const e = log[key(wi,di)]; if (!e || !(e.done||e.time||e.km||e.notes||e.rpe)) return;
+    lines.push(`S${w.n} ${fmt(d.date)} ${d.t}${e.done?' [hecha]':''}` + (e.time?` | tiempo ${e.time}`:'') + (e.km?` | ${e.km} km`:'') + (e.rpe?` | RPE ${e.rpe}`:'') + (e.notes?`\n  ${String(e.notes).replace(/\n/g,'\n  ')}`:'')); }));
+  return lines.join('\n');
+}
+
+document.getElementById('weeks').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-w]'); if (!b) return;
+  sel = +b.dataset.w; open = null; render(); window.scrollTo({top:0});
+});
+document.getElementById('tPlan').addEventListener('click', () => { view='plan'; document.getElementById('tPlan').setAttribute('aria-pressed','true'); document.getElementById('tLog').setAttribute('aria-pressed','false'); render(); });
+document.getElementById('tLog').addEventListener('click', () => { view='log'; document.getElementById('tLog').setAttribute('aria-pressed','true'); document.getElementById('tPlan').setAttribute('aria-pressed','false'); render(); });
+
+document.getElementById('main').addEventListener('click', ev => {
+  const o = ev.target.closest('[data-open]');
+  if (o) { const k = o.dataset.open; open = open===k ? null : k; const el = o.closest('.day'); document.querySelectorAll('.day.open').forEach(x => { if (x!==el) { x.classList.remove('open'); x.querySelector('.dhead').setAttribute('aria-expanded','false'); } }); el.classList.toggle('open', open===k); o.setAttribute('aria-expanded', open===k); return; }
+  const dn = ev.target.closest('[data-done]');
+  if (dn) { const k = dn.dataset.done; log[k] = {...(log[k]||{}), done: !(log[k]||{}).done}; persist(k); const el = dn.closest('.day'); el.classList.toggle('done', log[k].done); const c=el.querySelector('.chk'); if(c) c.textContent = log[k].done ? '✓' : ''; dn.textContent = log[k].done ? 'Marcar como no hecha' : 'Marcar como hecha'; stats(); renderWeeks(); }
+});
+document.getElementById('main').addEventListener('input', ev => {
+  const f = ev.target.dataset.f, k = ev.target.dataset.k; if (!f || !k) return;
+  log[k] = {...(log[k]||{}), [f]: ev.target.value}; persist(k); stats();
+});
+
+render();
+const openToday = () => { const wi = cur, di = PLAN[wi].days.findIndex(d => d.date===todayStr); if (di>=0 && sel===cur && view==='plan') { open = key(wi,di); renderPlan(); const el = document.querySelector('.day.today'); if (el) el.scrollIntoView({block:'center'}); } };
+openToday();
+
+const syncEl = document.getElementById('sync');
+let sb = null, uid = null;
+
+document.getElementById('main').addEventListener('click', async ev => {
+  if (ev.target.id === 'copyB') { try { await navigator.clipboard.writeText(exportText()); document.getElementById('copyMsg').textContent = 'Copiado. Pegalo en el chat con Claude.'; } catch(e) { document.getElementById('copyMsg').textContent = 'No se pudo copiar automáticamente.'; } }
+  if (ev.target.id === 'outB' && sb) { await sb.auth.signOut(); location.reload(); }
+});
+
+async function loadLogs(){
+  syncEl.textContent = 'Sincronizando…';
+  const { data, error } = await sb.from('logs').select('id,data');
+  if (error) { syncEl.textContent = 'Sin conexión: guardado local'; return; }
+  (data||[]).forEach(r => { log[r.id] = r.data || {}; });
+  try { localStorage.setItem('hyroxlog', JSON.stringify(log)); } catch(e) {}
+  syncEl.textContent = 'Sincronizado';
+  render(); openToday();
+}
+
+async function start(){
+  const cfg = window.HYROX_CONFIG || {};
+  if (!window.supabase || !cfg.url || !cfg.key) { document.getElementById('aerr').textContent = 'Falta configurar Supabase (config.js).'; return; }
+  sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { uid = session.user.id; document.body.classList.add('authed'); loadLogs(); }
+  document.getElementById('authf').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const b = document.getElementById('authb'); b.disabled = true; b.textContent = 'Entrando…';
+    const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
+    b.disabled = false; b.textContent = 'Entrar';
+    if (error) { document.getElementById('aerr').textContent = 'Email o contraseña incorrectos'; return; }
+    uid = data.user.id; document.body.classList.add('authed'); loadLogs();
+  });
+}
+start();
+}
 </script>
 </body>
 </html>
